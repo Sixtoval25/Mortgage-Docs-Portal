@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mortgage Document Upload Portal</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    @keyframes blob {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -50px) scale(1.1); }
+      66% { transform: translate(-20px, 20px) scale(0.9); }
+    }
+    
+    .animate-blob {
+      animation: blob 7s infinite;
+    }
+    
+    .animation-delay-2000 {
+      animation-delay: 2s;
+    }
+    
+    .animation-delay-4000 {
+      animation-delay: 4s;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .slide-up {
+      animation: slideUp 0.5s ease-out forwards;
+    }
+
+    @keyframes scaleIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .scale-in {
+      animation: scaleIn 0.3s ease-out forwards;
+    }
+
+    .drag-handle {
+      cursor: move;
+      touch-action: none;
+    }
+
+    .dragging {
+      opacity: 0.5;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Lucide React icons as inline SVG components
+    const Upload = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    );
+
+    const Settings = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 1v6m0 6v6m5.2-13.2l-4.2 4.2m-6 6l-4.2 4.2m14.4 0l-4.2-4.2m-6-6L2.8 2.8"/>
+      </svg>
+    );
+
+    const X = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    );
+
+    const Plus = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    );
+
+    const Check = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    );
+
+    const FileText = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+    );
+
+    const Trash2 = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        <line x1="10" y1="11" x2="10" y2="17"/>
+        <line x1="14" y1="11" x2="14" y2="17"/>
+      </svg>
+    );
+
+    const Link = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+      </svg>
+    );
+
+    // Simple localStorage-based storage API
+    window.storage = {
+      get: async (key) => {
+        try {
+          const value = localStorage.getItem(key);
+          return value ? { key, value, shared: false } : null;
+        } catch (error) {
+          console.error('Storage get error:', error);
+          return null;
+        }
+      },
+      set: async (key, value) => {
+        try {
+          localStorage.setItem(key, value);
+          return { key, value, shared: false };
+        } catch (error) {
+          console.error('Storage set error:', error);
+          return null;
+        }
+      }
+    };
+
+    const MortgageDocumentPortal = () => {
+      const [documents, setDocuments] = useState([]);
+      const [uploads, setUploads] = useState({});
+      const [settingsMode, setSettingsMode] = useState(false);
+      const [editingDoc, setEditingDoc] = useState(null);
+      const [showSuccess, setShowSuccess] = useState(false);
+      const [draggedIndex, setDraggedIndex] = useState(null);
+      const [showLinkCopied, setShowLinkCopied] = useState(false);
+      const [activeTab, setActiveTab] = useState('applicant'); // 'applicant' or 'co-applicant'
+
+      // Load documents from storage on mount
+      useEffect(() => {
+        loadDocuments();
+        loadUploads();
+      }, []);
+
+      const loadDocuments = async () => {
+        try {
+          const result = await window.storage.get('mortgage-documents');
+          if (result && result.value) {
+            setDocuments(JSON.parse(result.value));
+          } else {
+            // Default documents
+            const defaultDocs = [
+              { id: '1', name: 'Photo ID', color: '#2563eb', icon: '🪪' },
+              { id: '2', name: 'Proof of Income', color: '#059669', icon: '💰' },
+              { id: '3', name: 'Bank Statements', color: '#7c3aed', icon: '🏦' },
+              { id: '4', name: 'Tax Returns', color: '#dc2626', icon: '📊' },
+              { id: '5', name: 'Employment Verification', color: '#ea580c', icon: '💼' },
+              { id: '6', name: 'Credit Report', color: '#0891b2', icon: '📈' }
+            ];
+            setDocuments(defaultDocs);
+            await window.storage.set('mortgage-documents', JSON.stringify(defaultDocs));
+          }
+        } catch (error) {
+          console.error('Error loading documents:', error);
+        }
+      };
+
+      const loadUploads = async () => {
+        try {
+          const applicantResult = await window.storage.get('mortgage-uploads-applicant');
+          const coApplicantResult = await window.storage.get('mortgage-uploads-co-applicant');
+          
+          const combinedUploads = {
+            applicant: applicantResult && applicantResult.value ? JSON.parse(applicantResult.value) : {},
+            'co-applicant': coApplicantResult && coApplicantResult.value ? JSON.parse(coApplicantResult.value) : {}
+          };
+          
+          setUploads(combinedUploads);
+        } catch (error) {
+          console.error('Error loading uploads:', error);
+          setUploads({ applicant: {}, 'co-applicant': {} });
+        }
+      };
+
+      const saveDocuments = async (docs) => {
+        try {
+          await window.storage.set('mortgage-documents', JSON.stringify(docs));
+          setDocuments(docs);
+        } catch (error) {
+          console.error('Error saving documents:', error);
+        }
+      };
+
+      const saveUploads = async (newUploads) => {
+        try {
+          await window.storage.set('mortgage-uploads-applicant', JSON.stringify(newUploads.applicant || {}));
+          await window.storage.set('mortgage-uploads-co-applicant', JSON.stringify(newUploads['co-applicant'] || {}));
+          setUploads(newUploads);
+        } catch (error) {
+          console.error('Error saving uploads:', error);
+        }
+      };
+
+      const handleFileUpload = (docId, event) => {
+        const file = event.target.files[0];
+        if (file) {
+          const newUploads = {
+            ...uploads,
+            [activeTab]: {
+              ...uploads[activeTab],
+              [docId]: {
+                fileName: file.name,
+                uploadedAt: new Date().toISOString(),
+                size: file.size
+              }
+            }
+          };
+          saveUploads(newUploads);
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 3000);
+        }
+      };
+
+      const addDocument = () => {
+        const newDoc = {
+          id: Date.now().toString(),
+          name: 'New Document',
+          color: '#6366f1',
+          icon: '📄'
+        };
+        const updated = [...documents, newDoc];
+        saveDocuments(updated);
+        setEditingDoc(newDoc.id);
+      };
+
+      const updateDocument = (id, updates) => {
+        const updated = documents.map(doc => 
+          doc.id === id ? { ...doc, ...updates } : doc
+        );
+        saveDocuments(updated);
+      };
+
+      const deleteDocument = (id) => {
+        const updated = documents.filter(doc => doc.id !== id);
+        saveDocuments(updated);
+        
+        // Remove upload if exists for both applicants
+        const newUploads = {
+          applicant: { ...(uploads.applicant || {}) },
+          'co-applicant': { ...(uploads['co-applicant'] || {}) }
+        };
+        delete newUploads.applicant[id];
+        delete newUploads['co-applicant'][id];
+        saveUploads(newUploads);
+      };
+
+      const removeUpload = (docId) => {
+        const newUploads = {
+          ...uploads,
+          [activeTab]: { ...(uploads[activeTab] || {}) }
+        };
+        delete newUploads[activeTab][docId];
+        saveUploads(newUploads);
+      };
+
+      const handleDragStart = (index) => {
+        setDraggedIndex(index);
+      };
+
+      const handleDragOver = (e, index) => {
+        e.preventDefault();
+        if (draggedIndex === null || draggedIndex === index) return;
+
+        const newDocuments = [...documents];
+        const draggedDoc = newDocuments[draggedIndex];
+        newDocuments.splice(draggedIndex, 1);
+        newDocuments.splice(index, 0, draggedDoc);
+        
+        setDocuments(newDocuments);
+        setDraggedIndex(index);
+      };
+
+      const handleDragEnd = () => {
+        if (draggedIndex !== null) {
+          saveDocuments(documents);
+        }
+        setDraggedIndex(null);
+      };
+
+      const copyShareLink = async () => {
+        try {
+          const url = window.location.href;
+          await navigator.clipboard.writeText(url);
+          setShowLinkCopied(true);
+          setTimeout(() => setShowLinkCopied(false), 3000);
+        } catch (error) {
+          // Fallback for browsers that don't support clipboard API
+          const textArea = document.createElement('textarea');
+          textArea.value = window.location.href;
+          document.body.appendChild(textArea);
+          textArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textArea);
+          setShowLinkCopied(true);
+          setTimeout(() => setShowLinkCopied(false), 3000);
+        }
+      };
+
+      const currentUploads = uploads[activeTab] || {};
+      const uploadedCount = Object.keys(currentUploads).length;
+      const totalCount = documents.length;
+      const progress = totalCount > 0 ? (uploadedCount / totalCount) * 100 : 0;
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-teal-50 relative overflow-hidden">
+          {/* Background decorative elements */}
+          <div className="absolute inset-0 opacity-30">
+            <div className="absolute top-20 left-10 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl animate-blob"></div>
+            <div className="absolute top-40 right-10 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl animate-blob animation-delay-2000"></div>
+            <div className="absolute -bottom-8 left-1/2 w-72 h-72 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl animate-blob animation-delay-4000"></div>
+          </div>
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            {/* Header */}
+            <div className="text-center mb-12 slide-up">
+              <h1 className="text-5xl font-bold text-slate-800 mb-3" style={{ fontFamily: "'Crimson Text', serif" }}>
+                Document Upload Portal
+              </h1>
+              <p className="text-lg text-slate-600" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                Upload your required documents to begin your loan application
+              </p>
+              
+              {/* Progress bar */}
+              <div className="mt-8 max-w-2xl mx-auto">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-medium text-slate-700" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                    Progress: {uploadedCount} of {totalCount} documents uploaded
+                  </span>
+                  <span className="text-sm font-semibold text-teal-600">
+                    {Math.round(progress)}%
+                  </span>
+                </div>
+                <div className="h-3 bg-white/60 rounded-full overflow-hidden shadow-inner">
+                  <div 
+                    className="h-full bg-gradient-to-r from-teal-500 to-blue-500 transition-all duration-500 ease-out rounded-full"
+                    style={{ width: `${progress}%` }}
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            {/* Settings button */}
+            <div className="flex justify-end gap-3 mb-6">
+              {settingsMode && (
+                <button
+                  onClick={copyShareLink}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                  style={{ fontFamily: "'Work Sans', sans-serif" }}
+                >
+                  <Link size={18} />
+                  Copy Client Link
+                </button>
+              )}
+              <button
+                onClick={() => setSettingsMode(!settingsMode)}
+                className="flex items-center gap-2 px-4 py-2 bg-white/80 backdrop-blur-sm hover:bg-white text-slate-700 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                style={{ fontFamily: "'Work Sans', sans-serif" }}
+              >
+                {settingsMode ? <X size={18} /> : <Settings size={18} />}
+                {settingsMode ? 'Done' : 'Admin Settings'}
+              </button>
+            </div>
+
+            {/* Hosting instructions */}
+            {settingsMode && (
+              <div className="mb-6 bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-lg">
+                <h4 className="font-semibold text-blue-900 mb-2" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                  📤 Sharing This Portal
+                </h4>
+                <div className="text-sm text-blue-800 space-y-2" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                  <p>To share this with clients, you need to host this HTML file online. Here are easy options:</p>
+                  <ul className="list-disc list-inside space-y-1 ml-2">
+                    <li><strong>Netlify Drop:</strong> Visit <a href="https://app.netlify.com/drop" target="_blank" className="underline hover:text-blue-600">app.netlify.com/drop</a> and drag this file</li>
+                    <li><strong>GitHub Pages:</strong> Upload to a GitHub repository and enable Pages</li>
+                    <li><strong>Your Website:</strong> Upload to your existing website's hosting</li>
+                  </ul>
+                  <p className="pt-2">Once hosted, click "Copy Client Link" to share the URL with your clients!</p>
+                </div>
+              </div>
+            )}
+
+            {/* Success message */}
+            {showSuccess && (
+              <div className="fixed top-8 right-8 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 scale-in z-50">
+                <Check size={20} />
+                <span style={{ fontFamily: "'Work Sans', sans-serif" }}>Document uploaded successfully!</span>
+              </div>
+            )}
+
+            {/* Link copied message */}
+            {showLinkCopied && (
+              <div className="fixed top-8 right-8 bg-blue-600 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 scale-in z-50">
+                <Check size={20} />
+                <span style={{ fontFamily: "'Work Sans', sans-serif" }}>Link copied! Share it with your clients.</span>
+              </div>
+            )}
+
+            {/* Applicant Tabs */}
+            <div className="mb-8">
+              <div className="flex gap-2 max-w-2xl mx-auto">
+                <button
+                  onClick={() => setActiveTab('applicant')}
+                  className={`flex-1 py-4 px-6 rounded-xl font-semibold text-lg transition-all duration-300 ${
+                    activeTab === 'applicant'
+                      ? 'bg-white text-slate-800 shadow-lg scale-105'
+                      : 'bg-white/50 text-slate-600 hover:bg-white/70'
+                  }`}
+                  style={{ fontFamily: "'Work Sans', sans-serif" }}
+                >
+                  <div className="text-sm font-normal text-slate-500 mb-1">Primary</div>
+                  Applicant
+                  {Object.keys(uploads.applicant || {}).length > 0 && (
+                    <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-green-500 rounded-full">
+                      {Object.keys(uploads.applicant || {}).length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setActiveTab('co-applicant')}
+                  className={`flex-1 py-4 px-6 rounded-xl font-semibold text-lg transition-all duration-300 ${
+                    activeTab === 'co-applicant'
+                      ? 'bg-white text-slate-800 shadow-lg scale-105'
+                      : 'bg-white/50 text-slate-600 hover:bg-white/70'
+                  }`}
+                  style={{ fontFamily: "'Work Sans', sans-serif" }}
+                >
+                  <div className="text-sm font-normal text-slate-500 mb-1">Secondary</div>
+                  Co-Applicant
+                  {Object.keys(uploads['co-applicant'] || {}).length > 0 && (
+                    <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-green-500 rounded-full">
+                      {Object.keys(uploads['co-applicant'] || {}).length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Document cards grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+              {documents.map((doc, index) => (
+                <div
+                  key={doc.id}
+                  className="slide-up"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                  draggable={settingsMode}
+                  onDragStart={() => handleDragStart(index)}
+                  onDragOver={(e) => handleDragOver(e, index)}
+                  onDragEnd={handleDragEnd}
+                >
+                  <div 
+                    className={`bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group hover:-translate-y-1 ${draggedIndex === index ? 'opacity-50 scale-95' : ''}`}
+                    style={{ 
+                      borderTop: `4px solid ${doc.color}`,
+                      cursor: settingsMode ? 'move' : 'default'
+                    }}
+                  >
+                    {settingsMode && (
+                      <div className="bg-slate-100 px-4 py-2 flex justify-between items-center border-b">
+                        <span className="text-xs font-medium text-slate-600" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                          Edit Mode • Drag to reorder
+                        </span>
+                        <button
+                          onClick={() => deleteDocument(doc.id)}
+                          className="text-red-500 hover:text-red-700 transition-colors"
+                          title="Delete document type"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    )}
+                    
+                    <div className="p-6">
+                      {editingDoc === doc.id ? (
+                        <div className="space-y-3">
+                          <input
+                            type="text"
+                            value={doc.name}
+                            onChange={(e) => updateDocument(doc.id, { name: e.target.value })}
+                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            style={{ fontFamily: "'Work Sans', sans-serif" }}
+                            placeholder="Document name"
+                          />
+                          <input
+                            type="text"
+                            value={doc.icon}
+                            onChange={(e) => updateDocument(doc.id, { icon: e.target.value })}
+                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            style={{ fontFamily: "'Work Sans', sans-serif" }}
+                            placeholder="Icon (emoji)"
+                            maxLength={2}
+                          />
+                          <input
+                            type="color"
+                            value={doc.color}
+                            onChange={(e) => updateDocument(doc.id, { color: e.target.value })}
+                            className="w-full h-10 rounded-lg cursor-pointer"
+                          />
+                          <button
+                            onClick={() => setEditingDoc(null)}
+                            className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                            style={{ fontFamily: "'Work Sans', sans-serif" }}
+                          >
+                            Save Changes
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between mb-4">
+                            <div 
+                              className="text-4xl w-16 h-16 rounded-xl flex items-center justify-center shadow-md"
+                              style={{ backgroundColor: `${doc.color}20` }}
+                            >
+                              {doc.icon}
+                            </div>
+                            {currentUploads[doc.id] && (
+                              <div className="flex items-center gap-1 text-green-600">
+                                <Check size={20} />
+                              </div>
+                            )}
+                          </div>
+                          
+                          <h3 
+                            className="text-xl font-semibold text-slate-800 mb-3"
+                            style={{ fontFamily: "'Crimson Text', serif" }}
+                          >
+                            {doc.name}
+                          </h3>
+
+                          {currentUploads[doc.id] ? (
+                            <div className="space-y-3">
+                              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                                <div className="flex items-start gap-2">
+                                  <FileText size={16} className="text-green-600 mt-0.5" />
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium text-green-800 truncate" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                                      {currentUploads[doc.id].fileName}
+                                    </p>
+                                    <p className="text-xs text-green-600 mt-1">
+                                      Uploaded {new Date(currentUploads[doc.id].uploadedAt).toLocaleDateString()}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => removeUpload(doc.id)}
+                                className="w-full px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors text-sm"
+                                style={{ fontFamily: "'Work Sans', sans-serif" }}
+                              >
+                                Replace Document
+                              </button>
+                            </div>
+                          ) : (
+                            <label className="block">
+                              <input
+                                type="file"
+                                onChange={(e) => handleFileUpload(doc.id, e)}
+                                className="hidden"
+                                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                              />
+                              <div 
+                                className="cursor-pointer px-4 py-3 rounded-lg text-white font-medium text-center transition-all duration-200 hover:shadow-lg transform hover:scale-105"
+                                style={{ 
+                                  backgroundColor: doc.color,
+                                  fontFamily: "'Work Sans', sans-serif"
+                                }}
+                              >
+                                <div className="flex items-center justify-center gap-2">
+                                  <Upload size={18} />
+                                  <span>Upload File</span>
+                                </div>
+                              </div>
+                            </label>
+                          )}
+
+                          {settingsMode && (
+                            <button
+                              onClick={() => setEditingDoc(doc.id)}
+                              className="w-full mt-3 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors text-sm"
+                              style={{ fontFamily: "'Work Sans', sans-serif" }}
+                            >
+                              Edit Document Type
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* Add new document card */}
+              {settingsMode && (
+                <div className="slide-up" style={{ animationDelay: `${documents.length * 0.1}s` }}>
+                  <button
+                    onClick={addDocument}
+                    className="w-full h-full min-h-[280px] bg-white/60 backdrop-blur-sm border-2 border-dashed border-slate-300 rounded-2xl hover:border-blue-400 hover:bg-white/80 transition-all duration-300 flex flex-col items-center justify-center gap-3 group"
+                  >
+                    <div className="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center group-hover:bg-blue-200 transition-colors">
+                      <Plus size={32} className="text-blue-600" />
+                    </div>
+                    <span className="text-lg font-medium text-slate-600 group-hover:text-blue-600 transition-colors" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+                      Add Document Type
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="text-center text-slate-600 text-sm mt-12" style={{ fontFamily: "'Work Sans', sans-serif" }}>
+              <p>All documents are securely stored. Accepted formats: PDF, JPG, PNG, DOC, DOCX</p>
+              <p className="mt-2">Need help? Contact your mortgage broker for assistance.</p>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<MortgageDocumentPortal />, document.getElementById('root'));
+  </script>
+</body>
+</html>
